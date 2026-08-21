@@ -45,6 +45,11 @@ public class PaymentService {
         String threadName = Thread.currentThread().getName();
         System.out.println("Aktualny wątek: " + threadName);
 
+        Optional<Payment> existingPayment = repository.findForUpdateByRequestId(requestId);
+        if (existingPayment.isPresent()) {
+            return existingPayment.get();
+        }
+
         try {
             Payment savedPayment = createPaymentForTransactional(requestId, request);
             bankService.chargeBankAccount();
@@ -60,7 +65,7 @@ public class PaymentService {
         payment.setRequestId(requestId);
         payment.setAmount(request.amount());
         payment.setStatus(PaymentStatus.CREATED);
-        return repository.upsert(payment);
+        return repository.save(payment);
     }
 
     private Payment createPaymentForSynchronized(String requestId, PaymentRequestDTO request) {
